@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  data-pipeline:
+    build:
+      context: ../scripts
+      dockerfile: ../services/data-pipeline/Dockerfile
+    volumes:
+      - shared-data:/app/data
+      - shared-models:/app/models
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8000"
+    volumes:
+      - shared-models:/app/models
+    depends_on:
+      - data-pipeline
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+
+volumes:
+  shared-data:
+  shared-models:
